@@ -1,0 +1,108 @@
+# Stack Monitoring Debit Air LoRaWAN — 12 titik, AS923-2 (Indonesia)
+# Jalankan: cp .env.example .env  (lalu ganti semua password/secret)
+#           docker compose up -d --build
+name: debit-air-lorawan
+
+x-common: &common
+  restart: unless-stopped
+  environment:
+    TZ: Asia/Jakarta
+
+services:
+  postgres:
+    <<: *common
+    image: timescale/timescaledb:latest-pg16
+    environment:
+      TZ: Asia/Jakarta
+      POSTGRES_USER: ${POSTGRES_USER:-chirpstack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      POSTGRES_DB: chirpstack
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-chirpstack}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Port database TIDAK diekspos ke host. Akses hanya antar-container.
+
+  redis:
+    <<: *common
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+
+  mosquitto:
+    <<: *common
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    # MQTT hanya untuk jaringan internal Docker. Jangan publish 1883 ke internet.
+
+  chirpstack:
+    <<: *common
+    image: chirpstack/chirpstack:4
+    command: -c /etc/chirpstack
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      mosquitto:
+        condition: service_started
+    environment:
+      TZ: Asia/Jakarta
+      POSTGRESQL__DSN: postgres://${POSTGRES_USER:-chirpstack}:${POSTGRES_PASSWORD}@postgres/chirpstack?sslmode=disable
+      REDIS__SERVERS: '["redis://redis/"]'
+      API__SECRET: ${CHIRPSTACK_API_SECRET:?isi CHIRPSTACK_API_SECRET di .env}
+      MQTT_BROKER_HOST: mosquitto
+    volumes:
+      - ./chirpstack:/etc/chirpstack:ro
+    ports:
+      # UI ChirpStack. Batasi dengan firewall/VPN, jangan buka ke internet publik.
+      - "${CHIRPSTACK_HTTP_PORT:-8080}:8080"
+
+  chirpstack-gateway-bridge:
+    <<: *common
+    image: chirpstack/chirpstack-gateway-bridge:4
+    command: -c /etc/chirpstack-gateway-bridge/chirpstack-gateway-bridge.toml
+    depends_on:
+      - mosquitto
+    environment:
+      TZ: Asia/Jakarta
+      MQTT_BROKER_HOST: mosquitto
+    volumes:
+      - ./chirpstack/gateway-bridge.toml:/etc/chirpstack-gateway-bridge/chirpstack-gateway-bridge.toml:ro
+    ports:
+      # Semtech UDP packet forwarder dari gateway (UG67 diarahkan ke IP server port ini)
+      - "${GATEWAY_UDP_PORT:-1700}:1700/udp"
+      # Semtech Basics Station (WebSocket) bila gateway memakai mode ini
+      - "${GATEWAY_BASICS_PORT:-3001}:3001"
+
+  backend:
+    <<: *common
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      TZ: Asia/Jakarta
+      DATABASE_URL: postgres://${POSTGRES_USER:-chirpstack}:${POSTGRES_PASSWORD}@postgres/debit_air?sslmode=disable
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      BIND_ADDR: 0.0.0.0:8081
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    ports:
+      # Dashboard monitoring debit air
+      - "${DASHBOARD_PORT:-8081}:8081"
+
+volumes:
+  postgres-data:
+  redis-data:
+  mosquitto-data:

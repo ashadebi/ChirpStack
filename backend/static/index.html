@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Monitoring Debit Air LoRaWAN</title>
+<style>
+  :root{--bg:#f4f7fa;--card:#fff;--ink:#16324a;--mut:#6b8296;--line:#dde7ef;
+        --blue:#0e6ba8;--cyan:#12a5c4;--green:#1d9e75;--amber:#d9930d;--red:#d64545}
+  *{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(90deg,#0b2a4a,#0e6ba8);color:#fff;padding:14px 22px;
+         display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-size:19px;font-weight:700}
+  header .sub{font-size:12.5px;opacity:.85}
+  header .sp{flex:1}
+  .pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+        padding:5px 12px;border-radius:999px;font-size:12.5px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc97;margin-right:6px}
+  main{max-width:1240px;margin:0 auto;padding:18px 16px 34px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+        box-shadow:0 1px 3px rgba(11,42,74,.05)}
+  .kpi .lbl{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  .kpi .val{font-size:30px;font-weight:750;margin:4px 0 2px}
+  .kpi .val small{font-size:14px;color:var(--mut);font-weight:600}
+  .kpi .note{font-size:12.5px;color:var(--mut)}
+  .up{color:var(--green);font-weight:700}.warn{color:var(--amber);font-weight:700}.bad{color:var(--red);font-weight:700}
+  .grid{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card h2{font-size:15px;margin-bottom:4px}
+  .card .hint{font-size:12.5px;color:var(--mut);margin-bottom:10px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .tabs button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 14px;
+               border-radius:999px;cursor:pointer;font-size:13px}
+  .tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  svg{width:100%;height:auto;display:block}
+  .gw{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .gw:last-child{border-bottom:none}
+  .gw b{font-size:13.5px}.gw span{color:var(--mut);font-size:12px;display:block}
+  .badge{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px}
+  .b-on{background:#e2f5ee;color:#0f7a5c}.b-warn{background:#fdf0d8;color:#9a6a06}.b-off{background:#fde4e4;color:#b02a2a}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;
+     padding:8px 10px;border-bottom:2px solid var(--line)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line)}
+  tr.row{cursor:pointer}tr.row:hover td{background:#f0f6fb}
+  .loc{font-weight:700;color:var(--blue)}
+  .alert{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .alert:last-child{border-bottom:none}
+  .alert .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;font-weight:800}
+  .a-warn{background:#fdf0d8;color:#9a6a06}.a-bad{background:#fde4e4;color:#b02a2a}.a-ok{background:#e2f5ee;color:#0f7a5c}
+  .alert small{color:var(--mut);display:block}
+  footer{color:var(--mut);font-size:12px;text-align:center;padding:6px 0 20px}
+  .mocktag{background:#fff3cd;border:1px solid #ecd28a;color:#7a5b06;border-radius:10px;
+           padding:9px 14px;font-size:13px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Monitoring Debit Air — LoRaWAN</h1>
+    <div class="sub">12 titik pengukuran · 3 lokasi · AS923-2 (920–923 MHz)</div>
+  </div>
+  <div class="sp"></div>
+  <span class="pill"><span class="dot"></span>Server online</span>
+  <span class="pill" id="clock">— WIB</span>
+</header>
+
+<main>
+  <div class="mocktag" id="datatag">Memuat data dari API backend… bila belum ada node terdaftar, tabel menampilkan data contoh.</div>
+
+  <section class="kpis">
+    <div class="card kpi"><div class="lbl">Total debit saat ini</div>
+      <div class="val">148,6 <small>m³/jam</small></div>
+      <div class="note"><span class="up">▲ 4,2%</span> vs jam yang sama kemarin</div></div>
+    <div class="card kpi"><div class="lbl">Volume hari ini</div>
+      <div class="val">2.184 <small>m³</small></div>
+      <div class="note">Bulan ini: 41.730 m³</div></div>
+    <div class="card kpi"><div class="lbl">Neraca air (inlet − outlet)</div>
+      <div class="val">3,1 <small>%</small></div>
+      <div class="note">Ambang waspada 5% · <span class="up">normal</span></div></div>
+    <div class="card kpi"><div class="lbl">Node online</div>
+      <div class="val">11 <small>/ 12 titik</small></div>
+      <div class="note"><span class="warn">1 titik</span> belum kirim &gt;15 menit</div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2 id="chartTitle">Tren debit — Semua lokasi (24 jam)</h2>
+      <div class="hint">Klik tab lokasi atau baris titik di tabel untuk mengganti grafik.</div>
+      <div class="tabs" id="tabs">
+        <button class="on" data-loc="Semua lokasi">Semua</button>
+        <button data-loc="Lokasi A">Lokasi A</button>
+        <button data-loc="Lokasi B">Lokasi B</button>
+        <button data-loc="Lokasi C">Lokasi C</button>
+      </div>
+      <svg id="chart" viewBox="0 0 720 260" role="img" aria-label="Grafik tren debit"></svg>
+    </div>
+
+    <div class="card">
+      <h2>Status gateway</h2>
+      <div class="hint">Satu gateway per cluster lokasi.</div>
+      <div class="gw"><div><b>GW-A · Milesight UG67</b><span>Ethernet/fiber · tiang 15 m · 5 node</span></div><span class="badge b-on">ONLINE</span></div>
+      <div class="gw"><div><b>GW-B · Milesight UG67</b><span>4G LTE + WireGuard · tiang 12 m · 4 node</span></div><span class="badge b-on">ONLINE</span></div>
+      <div class="gw"><div><b>GW-C · Milesight UG67</b><span>PtP 5 GHz · tiang 15 m · 3 node</span></div><span class="badge b-warn">SINYAL LEMAH</span></div>
+      <div class="gw"><div><b>Server Debian</b><span>ChirpStack · MQTT · TimescaleDB</span></div><span class="badge b-on">ONLINE</span></div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>12 titik pengukuran</h2>
+      <div class="hint">Totalizer adalah angka kumulatif dari meter; volume dihitung dari selisihnya.</div>
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Titik</th><th>Debit (m³/jam)</th><th>Totalizer (m³)</th><th>Hari ini (m³)</th><th>Sinyal</th><th>Status</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Peringatan terakhir</h2>
+      <div class="hint">Juga dikirim ke Telegram.</div>
+      <div class="alert"><div class="ic a-warn">!</div><div><b>C-03 belum mengirim data</b><small>Terakhir 22 menit lalu · cek daya node / sinyal</small></div></div>
+      <div class="alert"><div class="ic a-warn">!</div><div><b>GW-C sinyal PtP menurun</b><small>-78 dBm, biasanya -65 dBm · cek alignment antena</small></div></div>
+      <div class="alert"><div class="ic a-ok">✓</div><div><b>Neraca air kembali normal</b><small>Selisih inlet-outlet 3,1% sejak 06.00 WIB</small></div></div>
+      <div class="alert"><div class="ic a-bad">×</div><div><b>B-02 debit nol saat jam produksi</b><small>Kemarin 14.05–14.40 WIB · sudah pulih</small></div></div>
+    </div>
+  </section>
+
+  <footer>Dashboard disajikan backend Rust; data masuk dari ChirpStack → MQTT → PostgreSQL/TimescaleDB.</footer>
+</main>
+
+<script>
+const POINTS = [
+ ["A-01 Inlet utama","Lokasi A",52.4,1284732,812,"SF7 · -84 dBm","on"],
+ ["A-02 Utilitas boiler","Lokasi A",18.2,402118,296,"SF7 · -88 dBm","on"],
+ ["A-03 Cooling tower","Lokasi A",24.7,655902,401,"SF8 · -93 dBm","on"],
+ ["A-04 Produksi line 1","Lokasi A",15.9,388450,257,"SF7 · -81 dBm","on"],
+ ["A-05 Produksi line 2","Lokasi A",12.3,301977,198,"SF8 · -95 dBm","on"],
+ ["B-01 Inlet lokasi B","Lokasi B",21.6,512340,348,"SF8 · -92 dBm","on"],
+ ["B-02 Proses pencucian","Lokasi B",6.8,144208,110,"SF9 · -101 dBm","on"],
+ ["B-03 Air limbah (outlet)","Lokasi B",19.1,470556,309,"SF8 · -90 dBm","on"],
+ ["B-04 Hydrant / taman","Lokasi B",0.4,52110,7,"SF9 · -104 dBm","on"],
+ ["C-01 Inlet lokasi C","Lokasi C",14.8,356720,239,"SF9 · -102 dBm","on"],
+ ["C-02 Produksi line 3","Lokasi C",9.6,221845,154,"SF10 · -108 dBm","on"],
+ ["C-03 Outlet lokasi C","Lokasi C",0,198330,0,"—","off"],
+];
+const fmt = n => n.toLocaleString("id-ID");
+document.getElementById("rows").innerHTML = POINTS.map(p => `
+  <tr class="row" data-name="${p[0]}">
+    <td><span class="loc">${p[1]}</span><br>${p[0]}</td>
+    <td><b>${p[2].toLocaleString("id-ID",{minimumFractionDigits:1})}</b></td>
+    <td>${fmt(p[3])}</td><td>${fmt(p[4])}</td><td>${p[5]}</td>
+    <td>${p[6]==="on" ? '<span class="badge b-on">ONLINE</span>' : '<span class="badge b-off">OFFLINE</span>'}</td>
+  </tr>`).join("");
+
+function series(seed, base){
+  const pts=[]; let v=base;
+  for(let h=0;h<=24;h++){ const day = Math.sin((h-6)/24*2*Math.PI)*0.35+1;
+    v = base*day*(0.92+0.16*Math.abs(Math.sin(seed+h*1.7))); pts.push(v); }
+  return pts;
+}
+function draw(title, seed, base){
+  document.getElementById("chartTitle").textContent = "Tren debit — " + title + " (24 jam)";
+  const pts = series(seed, base), W=720,H=260,L=46,R=14,T=14,B=30;
+  const max = Math.max(...pts)*1.15;
+  const X = i => L + i*(W-L-R)/24, Y = v => T + (1-v/max)*(H-T-B);
+  let g = "";
+  for(let k=0;k<=4;k++){ const v=max*k/4, y=Y(v);
+    g += `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#dde7ef"/>
+          <text x="${L-6}" y="${y+4}" font-size="11" fill="#6b8296" text-anchor="end">${v.toFixed(0)}</text>`; }
+  for(let h=0;h<=24;h+=4) g += `<text x="${X(h)}" y="${H-8}" font-size="11" fill="#6b8296" text-anchor="middle">${String(h).padStart(2,"0")}.00</text>`;
+  const line = pts.map((v,i)=>`${X(i)},${Y(v)}`).join(" ");
+  g += `<polygon points="${L},${Y(0)} ${line} ${X(24)},${Y(0)}" fill="rgba(18,165,196,.16)"/>
+        <polyline points="${line}" fill="none" stroke="#0e6ba8" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const last = pts[24];
+  g += `<circle cx="${X(24)}" cy="${Y(last)}" r="4" fill="#0e6ba8"/>
+        <text x="${X(24)-6}" y="${Y(last)-10}" font-size="12" font-weight="700" fill="#16324a" text-anchor="end">${last.toFixed(1)} m³/jam</text>`;
+  document.getElementById("chart").innerHTML = g;
+}
+draw("Semua lokasi", 3, 118);
+const LOC = {"Semua lokasi":[3,118],"Lokasi A":[5,96],"Lokasi B":[8,39],"Lokasi C":[11,21]};
+document.getElementById("tabs").addEventListener("click", e => {
+  if(e.target.tagName!=="BUTTON") return;
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.remove("on"));
+  e.target.classList.add("on");
+  const [s,b] = LOC[e.target.dataset.loc]; draw(e.target.dataset.loc, s, b);
+});
+document.getElementById("rows").addEventListener("click", e => {
+  const tr = e.target.closest("tr.row"); if(!tr) return;
+  const p = POINTS.find(x=>x[0]===tr.dataset.name);
+  draw(p[0], p[0].charCodeAt(2), Math.max(p[2],1));
+});
+function tick(){ document.getElementById("clock").textContent =
+  new Date().toLocaleTimeString("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"}) + " WIB"; }
+tick(); setInterval(tick, 30000);
+
+// Data asli dari API backend; bila kosong/gagal, data contoh tetap tampil.
+fetch("/api/points").then(r=>r.json()).then(rows=>{
+  if(!rows.length) return;
+  document.getElementById("datatag").textContent =
+    "Data asli dari " + rows.length + " titik terdaftar di ChirpStack.";
+  document.getElementById("rows").innerHTML = rows.map(p=>`
+    <tr class="row"><td><span class="loc">${p.location||""}</span><br>${p.name}</td>
+    <td><b>${p.flow_m3h==null?"—":p.flow_m3h.toLocaleString("id-ID",{minimumFractionDigits:1})}</b></td>
+    <td>${p.total_m3==null?"—":Math.round(p.total_m3).toLocaleString("id-ID")}</td>
+    <td>${p.today_m3==null?"—":Math.round(p.today_m3).toLocaleString("id-ID")}</td>
+    <td>${p.sf?("SF"+p.sf+" · "+p.rssi+" dBm"):"—"}</td>
+    <td>${p.online?'<span class="badge b-on">ONLINE</span>':'<span class="badge b-off">OFFLINE</span>'}</td></tr>`).join("");
+}).catch(()=>{});
+</script>
+</body>
+</html>

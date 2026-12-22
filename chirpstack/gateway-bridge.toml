@@ -1,0 +1,29 @@
+# ChirpStack Gateway Bridge — menerima gateway lewat Semtech UDP (1700)
+# dan Basics Station (3001), meneruskan ke MQTT dengan prefix region as923_2.
+
+[logging]
+  level = "info"
+
+[backend]
+  type = "semtech_udp"
+  [backend.semtech_udp]
+    udp_bind = "0.0.0.0:1700"
+
+[backend.basic_station]
+  bind = "0.0.0.0:3001"
+  # Untuk produksi lewat internet, aktifkan TLS (wss) atau bungkus WireGuard VPN.
+
+[integration]
+  marshaler = "protobuf"
+  [integration.mqtt]
+    event_topic_template = "as923_2/gateway/{{ .GatewayID }}/event/{{ .EventType }}"
+    command_topic_template = "as923_2/gateway/{{ .GatewayID }}/command/#"
+    [integration.mqtt.auth]
+      type = "generic"
+      [integration.mqtt.auth.generic]
+        servers = ["tcp://$MQTT_BROKER_HOST:1883"]
+        username = ""
+        password = ""
+        qos = 0
+        clean_session = true
+        client_id = ""

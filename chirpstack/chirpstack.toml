@@ -1,0 +1,30 @@
+# Konfigurasi ChirpStack v4 — satu region: AS923-2 (Indonesia, 920-923 MHz)
+# Nilai DSN Redis/API secret di-override dari environment di docker-compose.yml.
+
+[logging]
+  level = "info"
+
+[postgresql]
+  dsn = "postgres://chirpstack:chirpstack@postgres/chirpstack?sslmode=disable"
+  max_open_connections = 10
+  max_idle_connections = 2
+
+[redis]
+  servers = ["redis://redis/"]
+  tls_enabled = false
+
+[network]
+  net_id = "000000"
+  enabled_regions = ["as923_2"]
+
+[api]
+  bind = "0.0.0.0:8080"
+  # secret diisi dari environment API__SECRET (lihat docker-compose.yml)
+  secret = "ganti-lewat-environment"
+
+[integration]
+  enabled = ["mqtt"]
+  [integration.mqtt]
+    server = "tcp://mosquitto:1883"
+    json = true
+    # Backend Rust subscribe: application/+/device/+/event/up
