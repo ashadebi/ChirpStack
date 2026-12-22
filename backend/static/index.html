@@ -72,17 +72,17 @@
 
   <section class="kpis">
     <div class="card kpi"><div class="lbl">Total debit saat ini</div>
-      <div class="val">148,6 <small>m³/jam</small></div>
-      <div class="note"><span class="up">▲ 4,2%</span> vs jam yang sama kemarin</div></div>
+      <div class="val" id="kpiFlow">148,6 <small>m³/jam</small></div>
+      <div class="note" id="kpiFlowNote"><span class="up">▲ 4,2%</span> vs jam yang sama kemarin (contoh)</div></div>
     <div class="card kpi"><div class="lbl">Volume hari ini</div>
-      <div class="val">2.184 <small>m³</small></div>
-      <div class="note">Bulan ini: 41.730 m³</div></div>
+      <div class="val" id="kpiToday">2.184 <small>m³</small></div>
+      <div class="note" id="kpiTodayNote">Bulan ini: 41.730 m³ (contoh)</div></div>
     <div class="card kpi"><div class="lbl">Neraca air (inlet − outlet)</div>
-      <div class="val">3,1 <small>%</small></div>
-      <div class="note">Ambang waspada 5% · <span class="up">normal</span></div></div>
+      <div class="val" id="kpiBalance">3,1 <small>%</small></div>
+      <div class="note" id="kpiBalanceNote">Ambang waspada 5% · <span class="up">normal</span> (contoh)</div></div>
     <div class="card kpi"><div class="lbl">Node online</div>
-      <div class="val">11 <small>/ 12 titik</small></div>
-      <div class="note"><span class="warn">1 titik</span> belum kirim &gt;15 menit</div></div>
+      <div class="val" id="kpiOnline">11 <small>/ 12 titik</small></div>
+      <div class="note" id="kpiOnlineNote"><span class="warn">1 titik</span> belum kirim &gt;15 menit (contoh)</div></div>
   </section>
 
   <section class="grid">
@@ -100,7 +100,7 @@
 
     <div class="card">
       <h2>Status gateway</h2>
-      <div class="hint">Satu gateway per cluster lokasi.</div>
+      <div class="hint">Satu gateway per cluster lokasi. Status di bawah masih contoh — status gateway asli dibaca di UI ChirpStack (port 8080).</div>
       <div class="gw"><div><b>GW-A · Milesight UG67</b><span>Ethernet/fiber · tiang 15 m · 5 node</span></div><span class="badge b-on">ONLINE</span></div>
       <div class="gw"><div><b>GW-B · Milesight UG67</b><span>4G LTE + WireGuard · tiang 12 m · 4 node</span></div><span class="badge b-on">ONLINE</span></div>
       <div class="gw"><div><b>GW-C · Milesight UG67</b><span>PtP 5 GHz · tiang 15 m · 3 node</span></div><span class="badge b-warn">SINYAL LEMAH</span></div>
@@ -122,11 +122,11 @@
 
     <div class="card">
       <h2>Peringatan terakhir</h2>
-      <div class="hint">Juga dikirim ke Telegram.</div>
-      <div class="alert"><div class="ic a-warn">!</div><div><b>C-03 belum mengirim data</b><small>Terakhir 22 menit lalu · cek daya node / sinyal</small></div></div>
+      <div class="hint" id="alertHint">Contoh tampilan; peringatan asli muncul dari status titik.</div>
+      <div id="alerts"><div class="alert"><div class="ic a-warn">!</div><div><b>C-03 belum mengirim data</b><small>Terakhir 22 menit lalu · cek daya node / sinyal</small></div></div>
       <div class="alert"><div class="ic a-warn">!</div><div><b>GW-C sinyal PtP menurun</b><small>-78 dBm, biasanya -65 dBm · cek alignment antena</small></div></div>
       <div class="alert"><div class="ic a-ok">✓</div><div><b>Neraca air kembali normal</b><small>Selisih inlet-outlet 3,1% sejak 06.00 WIB</small></div></div>
-      <div class="alert"><div class="ic a-bad">×</div><div><b>B-02 debit nol saat jam produksi</b><small>Kemarin 14.05–14.40 WIB · sudah pulih</small></div></div>
+      <div class="alert"><div class="ic a-bad">×</div><div><b>B-02 debit nol saat jam produksi</b><small>Kemarin 14.05–14.40 WIB · sudah pulih</small></div></div></div>
     </div>
   </section>
 
@@ -210,6 +210,32 @@ fetch("/api/points").then(r=>r.json()).then(rows=>{
     <td>${p.today_m3==null?"—":Math.round(p.today_m3).toLocaleString("id-ID")}</td>
     <td>${p.sf?("SF"+p.sf+" · "+p.rssi+" dBm"):"—"}</td>
     <td>${p.online?'<span class="badge b-on">ONLINE</span>':'<span class="badge b-off">OFFLINE</span>'}</td></tr>`).join("");
+  const on = rows.filter(p=>p.online);
+  const sumFlow = on.reduce((a,p)=>a+(p.flow_m3h||0),0);
+  const sumToday = rows.reduce((a,p)=>a+(p.today_m3||0),0);
+  document.getElementById("kpiFlow").innerHTML =
+    sumFlow.toLocaleString("id-ID",{minimumFractionDigits:1}) + " <small>m³/jam</small>";
+  document.getElementById("kpiFlowNote").textContent = "Dari " + on.length + " titik online";
+  document.getElementById("kpiToday").innerHTML =
+    Math.round(sumToday).toLocaleString("id-ID") + " <small>m³</small>";
+  document.getElementById("kpiTodayNote").textContent = "Selisih totalizer hari ini (WIB)";
+  document.getElementById("kpiBalance").innerHTML = "— <small>%</small>";
+  document.getElementById("kpiBalanceNote").textContent =
+    "Perlu penandaan titik inlet/outlet dulu";
+  document.getElementById("kpiOnline").innerHTML =
+    on.length + " <small>/ " + rows.length + " titik</small>";
+  const off = rows.length - on.length;
+  document.getElementById("kpiOnlineNote").textContent =
+    off ? off + " titik belum kirim >15 menit" : "Semua titik mengirim data";
+  const alerts = [];
+  rows.filter(p=>!p.online).forEach(p=>alerts.push(
+    ["a-warn","!",p.name+" belum mengirim data","Terakhir terlihat: "+(p.last_seen||"-")]));
+  rows.filter(p=>p.online && p.rssi!=null && p.rssi<-105).forEach(p=>alerts.push(
+    ["a-warn","!",p.name+" sinyal lemah","RSSI "+p.rssi+" dBm · cek antena node/gateway"]));
+  document.getElementById("alertHint").textContent = "Dari status titik saat ini.";
+  document.getElementById("alerts").innerHTML = alerts.length
+    ? alerts.map(a=>`<div class="alert"><div class="ic ${a[0]}">${a[1]}</div><div><b>${a[2]}</b><small>${a[3]}</small></div></div>`).join("")
+    : '<div class="alert"><div class="ic a-ok">✓</div><div><b>Tidak ada peringatan</b><small>Semua titik online, sinyal cukup.</small></div></div>';
 }).catch(()=>{});
 </script>
 </body>

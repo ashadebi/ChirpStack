@@ -264,8 +264,9 @@ async fn api_summary(State(st): State<AppState>) -> Json<HashMap<String, Value>>
                 (SELECT COUNT(DISTINCT dev_eui) FROM readings
                   WHERE time >= now() - interval '15 minutes'),
                 (SELECT SUM(flow_m3h) FROM (
-                    SELECT DISTINCT ON (dev_eui) flow_m3h FROM readings
-                    ORDER BY dev_eui, time DESC) latest)",
+                    SELECT DISTINCT ON (dev_eui) flow_m3h, time FROM readings
+                    ORDER BY dev_eui, time DESC) latest
+                  WHERE time >= now() - interval '15 minutes')",
     )
     .fetch_one(&st.db)
     .await
